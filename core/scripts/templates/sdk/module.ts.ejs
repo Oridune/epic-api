@@ -56,7 +56,7 @@ export const <%- scope %>Module = (sdk: any): IController$<%- scope %> => ({
             ).replace(/:\w+\?\/?/g, "");
 
             const res = await sdk._axios.request({
-                method: data?.method ?? "<%- Routes[0].options.method %>" ?? "get",
+                method: data?.method ?? "<%- Routes[0].options.method %>",
                 url,
                 params: data?.query,
                 data: data?.body,

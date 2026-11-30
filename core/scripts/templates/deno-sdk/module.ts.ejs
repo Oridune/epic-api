@@ -92,7 +92,7 @@ export const <%- scope %>Module = (sdk: any) => {
                 ).replace(/:\w+\?\/?/g, "");
 
                 const res = await sdk._axios.request({
-                    method: data?.method ?? "<%- Route.options.method %>" ?? "get",
+                    method: data?.method ?? "<%- Route.options.method %>",
                     url,
                     params: data?.query,
                     data: data?.body,
