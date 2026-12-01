@@ -1,3 +1,5 @@
+import { Env } from "@Core/common/env.ts";
+
 export type TMemoryUsage = Deno.MemoryUsage & typeof __metadata;
 
 const __metadata = {
@@ -81,6 +83,10 @@ export type TMemoryUsageDetailsKey =
 export const getMemoryUsageDetails = (opts?: {
   project?: Partial<Record<TMemoryUsageDetailsKey, 0 | 1>>;
 }) => {
+  if (!Env.getSync("ENABLE_MEMORY_USAGE_DETAILS", true)) {
+    return {};
+  }
+
   const { usage, diff, baseDiff } = getMemoryUsage();
 
   const bytesToMb = (bytes: number) =>

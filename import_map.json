@@ -31,7 +31,7 @@
     "u-semver": "npm:u-semver@0.7.1",
     "ts-reset": "npm:@total-typescript/ts-reset@^0.6.1",
     "redis": "npm:ioredis@^5.9.1",
-    "i18next": "https://deno.land/x/i18next@v25.7.4/index.js",
+    "i18next": "https://deno.land/x/i18next@v26.0.6/index.js",
     "lngParser": "npm:accept-language-parser@1.5.0",
     "ohash": "npm:ohash@2.0.11",
     "shell-args": "npm:shell-args@1.0.0",
