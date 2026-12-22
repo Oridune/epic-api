@@ -423,7 +423,10 @@ export const createAppServer = () => {
             Env.getSync("REDIS_CONNECTION_STRING", true))
         ) {
           await Queue.start({
-            namespace: `${denoConfig.id}:${Env.getType()}`,
+            namespace: [
+              `${denoConfig.id}:${Env.getType()}`,
+              Env.getSync("QUEUE_NAMESPACE", true),
+            ].filter(Boolean).join(":"),
             logs: Env.is(EnvType.DEVELOPMENT),
             redis: Store.redis ??
               urlToRedisOptions(Env.getSync("REDIS_CONNECTION_STRING")),
