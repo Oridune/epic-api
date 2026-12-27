@@ -55,13 +55,16 @@ export const rateLimiter = (options?: RateLimitOptions) => {
   ) => {
     const ip = getClientIp(ctx);
 
-    const rateLimitKey = `rateLimitIp:${ip}`;
+    // The window is part of the key: Store.incr renews the expiry on every hit,
+    // so under steady traffic a key without it would never start over.
+    const Window = Math.floor(Date.now() / WindowMs);
 
-    const Count = await Store.incr(rateLimitKey, { expiresInMs: WindowMs });
-    const CountTimestamp = (await Store.timestamp(rateLimitKey)) ?? Date.now();
+    const Count = await Store.incr(`rateLimitIp:${ip}:${Window}`, {
+      expiresInMs: WindowMs,
+    });
 
-    const XRateLimitReset = Math.round(
-      (CountTimestamp + WindowMs) / 1000,
+    const XRateLimitReset = Math.ceil(
+      ((Window + 1) * WindowMs) / 1000,
     ).toString();
     const XRateLimitLimit = Limit.toString();
     const XRateLimitRemaining = Math.max(Limit - Count - 1, 0).toString();

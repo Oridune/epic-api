@@ -10,6 +10,28 @@ import {
 } from "@Core/common/mod.ts";
 import { inspect } from "node:util";
 
+// What the database and the runtime say names collections, indexes and hosts.
+// The app looks for the words of a duplicate, so those stay.
+const publicMessage = (error: any): string => {
+  // The database stopped a query at its time limit.
+  if (/^Mongo/.test(String(error?.name)) && error.code === 50) {
+    return "This took too long! Please narrow your search or filters.";
+  }
+
+  if (
+    !Env.is(EnvType.PRODUCTION) ||
+    !/^(Mongo|TypeError$|RangeError$|ReferenceError$)/.test(
+      String(error?.name),
+    )
+  ) return error.message;
+
+  console.error(error);
+
+  return error.code === 11000
+    ? "E11000 duplicate key error collection"
+    : "Something went wrong! Please try again.";
+};
+
 export const errorHandler = () =>
 async (
   ctx: Context<Record<string, any>, Record<string, any>>,
@@ -30,7 +52,7 @@ async (
         : Status.InternalServerError;
 
       const ResponseObject = Response.statusCode(StatusCode).messages(
-        error.issues ?? [{ message: error.message }],
+        error.issues ?? [{ message: publicMessage(error) }],
       );
 
       if (!Env.is(EnvType.PRODUCTION) && StatusCode > 499) {
