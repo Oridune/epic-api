@@ -226,10 +226,10 @@ export const generateERD = async (options?: {
       .object(
         {
           includes: e.optional(
-            e.array(e.string(), { cast: true, splitter: /\s*,\s*/ }),
+            e.array(e.string(), { cast: true, splitter: /\s{0,5},\s{0,5}/ }),
           ),
           excludes: e.optional(
-            e.array(e.string(), { cast: true, splitter: /\s*,\s*/ }),
+            e.array(e.string(), { cast: true, splitter: /\s{0,5},\s{0,5}/ }),
           ),
         },
         { allowUnexpectedProps: true },

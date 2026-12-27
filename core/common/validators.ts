@@ -336,10 +336,41 @@ export const normalizeFilterExpression = (
   return value;
 };
 
+// No answer shows these. A client that may still filter or sort by them reads
+// them out, one yes or no at a time. `$expr` names a field inside a value.
+const SecretFields = new Set([
+  "$expr",
+  "password",
+  "passwordHistory",
+  "passkeys",
+  "fcmDeviceTokens",
+  "deviceToken",
+  "deviceLoginHistory",
+  "locationHistory",
+  "pin",
+  "pinHash",
+  "cvvHash",
+  "panEncrypted",
+  "receiverOTP",
+  "rejectOTP",
+  "clientSecret",
+  "secretKey",
+]);
+
+export const assertNoSecretFields = (fields: string[]) => {
+  if (
+    fields.some((field) =>
+      field.split(".").some((part) => SecretFields.has(part))
+    )
+  ) throw e.error("This field cannot be used to filter or sort!");
+};
+
 export const normalizeFilters = (
   filters?: inferOutput<typeof filtersSchema>,
 ) => {
   if (typeof filters !== "object" || !filters) return {};
+
+  assertNoSecretFields(Object.keys(filters));
 
   const transform = (
     expr:
@@ -375,3 +406,24 @@ export const normalizeFilters = (
 
   return newFilters;
 };
+
+/**
+ * Client filters (or sort) without the fields an answer hides: a filter reads
+ * a hidden field one yes or no at a time. `$expr` could name it in a value.
+ */
+// deno-lint-ignore no-explicit-any
+export const omitFilterFields = <T extends Record<string, any>>(
+  filters: T,
+  fields: string[],
+): T =>
+  Object.fromEntries(
+    Object.entries(filters)
+      .filter(([key]) => key !== "$expr" && !fields.includes(key.split(".")[0]))
+      .map(([key, value]) => [
+        key,
+        key === "$and" || key === "$or"
+          // deno-lint-ignore no-explicit-any
+          ? value.map((item: any) => omitFilterFields(item, fields))
+          : value,
+      ]),
+  ) as T;

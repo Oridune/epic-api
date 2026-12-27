@@ -43,6 +43,7 @@ import { serveStatic } from "@Core/middlewares/serveStatic.ts";
 import { requestId } from "@Core/middlewares/requestId.ts";
 import { rateLimiter } from "@Core/middlewares/rateLimiter.ts";
 import { cors } from "@Core/middlewares/cors.ts";
+import { bodyLimit } from "@Core/middlewares/bodyLimit.ts";
 // import { useV8Inspector } from "@Core/middlewares/v8Inspector.ts";
 
 export const prepareAppServer = async (app: AppServer, router: AppRouter) => {
@@ -63,6 +64,7 @@ export const prepareAppServer = async (app: AppServer, router: AppRouter) => {
     );
   }
 
+  app.use(bodyLimit());
   app.use(requestId());
 
   const UITableData: Array<{
@@ -213,6 +215,15 @@ export const prepareAppServer = async (app: AppServer, router: AppRouter) => {
               version: RequestContext.version,
             })) ?? {};
 
+          // The hooks and the event below belong to an action, and without a
+          // handler for this version there is none.
+          if (!RequestHandler) {
+            ctx.throw(
+              Status.NotFound,
+              "This version is not supported! Please update your app.",
+            );
+          }
+
           RequestContext.version = version ?? RequestContext.version;
 
           const handle = async () => {
@@ -286,6 +297,8 @@ export const prepareAppServer = async (app: AppServer, router: AppRouter) => {
               : RequestHandler?.idempotencyKey;
 
           if (typeof IdempotencyKey === "string") {
+            let started = false;
+
             await new Promise((resolve, reject) => {
               Queue.acquireLock(
                 [
@@ -296,6 +309,11 @@ export const prepareAppServer = async (app: AppServer, router: AppRouter) => {
                   IdempotencyKey,
                 ],
                 async (release) => {
+                  // A lock that was lost during a stall is won again while the
+                  // action is still running.
+                  if (started) return;
+                  started = true;
+
                   let error;
 
                   try {
@@ -318,7 +336,7 @@ export const prepareAppServer = async (app: AppServer, router: AppRouter) => {
                   // Do nothing on lock release...
                 },
                 {
-                  ttl: 1000,
+                  ttl: 10_000,
                   wait: 1500,
                 },
               );
@@ -337,7 +355,9 @@ export const prepareAppServer = async (app: AppServer, router: AppRouter) => {
     }
 
     // Log routes list
-    if (RoutesTableData.length) console.table(RoutesTableData);
+    if (RoutesTableData.length && !Env.is(EnvType.PRODUCTION)) {
+      console.table(RoutesTableData);
+    }
   });
 
   // app.use(useV8Inspector(router));
